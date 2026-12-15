@@ -496,3 +496,62 @@ FocusFlow AI 希望透過數位化方式整合課程管理與個人學習紀錄�
 
 
 
+---
+
+## 系統架構圖
+
+FocusFlow AI 採用前後端分離架構，前端負責使用者操作介面，後端負責 API 請求與資料處理，MongoDB 負責儲存系統資料。
+
+```mermaid
+flowchart TB
+    U["使用者"]
+    FE["前端 React 19 + Vite 8"]
+    UI["會員登入 / 註冊"]
+    COURSE["課程管理"]
+    LEARN["學習進度追蹤"]
+    VIDEO["YouTube 影片播放"]
+    API["後端 Node.js + Express 5"]
+    AUTH["JWT 身分驗證"]
+    UR["會員 API"]
+    CR["課程 API"]
+    LR["學習紀錄 API"]
+    M["Mongoose"]
+    DB[("MongoDB 資料庫")]
+
+    U --> FE
+    FE --> UI
+    FE --> COURSE
+    FE --> LEARN
+    FE --> VIDEO
+    UI --> API
+    COURSE --> API
+    LEARN --> API
+    API --> AUTH
+    AUTH --> UR
+    AUTH --> CR
+    AUTH --> LR
+    UR --> M
+    CR --> M
+    LR --> M
+    M --> DB
+
+```
+
+### 系統資料流程
+
+1. 使用者透過前端網頁登入系統。
+2. 前端將登入資料傳送至後端 API。
+3. 後端驗證帳號密碼，成功後發放 JWT Token。
+4. 使用者操作課程或學習進度時，前端攜帶 JWT Token 呼叫 API。
+5. 後端驗證使用者身分後，透過 Mongoose 操作 MongoDB。
+6. 後端回傳資料，前端更新畫面。
+
+### 系統架構技術
+
+| 系統層級 | 使用技術 |
+|---|---|
+| 前端 | React 19、Vite 8、CSS |
+| 後端 | Node.js、Express 5 |
+| 身分驗證 | JWT、bcryptjs |
+| 資料庫操作 | Mongoose |
+| 資料儲存 | MongoDB |
