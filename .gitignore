@@ -1,0 +1,38 @@
+# Node.js
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env/
+
+# AI models and temporary files
+models/
+*.bin
+*.pt
+*.onnx
+uploads/
+temp/
+tmp/
+
+# Logs
+*.log
+npm-debug.log*
+
+# System files
+.DS_Store
+Thumbs.db
+.vscode/
+# Backup archives
+*.zip
+
+# Local recovery and rebuild copies
+**/*.before-rebuild
+**/*.recovery-backup
+**/*.rebuilt
