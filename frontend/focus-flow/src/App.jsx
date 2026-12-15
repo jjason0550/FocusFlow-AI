@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react'
+﻿import { useState, useEffect, useCallback } from 'react'
 import './App.css'
 
 const API_URL = 'http://localhost:4000/api'
@@ -87,7 +87,7 @@ function App() {
     checkBackend()
   }, [])
 
-  const loadCourses = async () => {
+  const loadCourses = useCallback(async () => {
     if (!token) return
 
     setCourseLoading(true)
@@ -111,9 +111,9 @@ function App() {
     } finally {
       setCourseLoading(false)
     }
-  }
+  }, [token])
 
-  const loadLearningRecords = async () => {
+  const loadLearningRecords = useCallback(async () => {
     if (!token) return
 
     setLearningLoading(true)
@@ -137,7 +137,7 @@ function App() {
     } finally {
       setLearningLoading(false)
     }
-  }
+  }, [token])
 
   useEffect(() => {
     const restoreLogin = async () => {
@@ -157,6 +157,7 @@ function App() {
         }
 
         setUser(data.user)
+        await Promise.all([loadCourses(), loadLearningRecords()])
       } catch {
         localStorage.removeItem('focusflow_token')
         setToken('')
@@ -165,7 +166,7 @@ function App() {
     }
 
     restoreLogin()
-  }, [token])
+  }, [token, loadCourses, loadLearningRecords])
 
   const handleAuth = async (event) => {
     event.preventDefault()
@@ -221,14 +222,6 @@ function App() {
     setLearningMessage('')
     setAuthMode('login')
   }
-
-  useEffect(() => {
-    if (user && token) {
-      loadCourses()
-      loadLearningRecords()
-    }
-  }, [user, token])
-
 
   const handleSaveCourse = async (event) => {
     event.preventDefault()
@@ -878,6 +871,10 @@ function App() {
                 )
               })}
             </div>
+
+            {learningLoading && (
+              <p className="loading-message">正在載入學習紀錄...</p>
+            )}
 
             {learningMessage && (
               <p className="form-message">{learningMessage}</p>
