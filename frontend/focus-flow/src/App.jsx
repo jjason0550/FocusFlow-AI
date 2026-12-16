@@ -65,6 +65,7 @@ function App() {
 
   const [courses, setCourses] = useState([])
   const [selectedCourseId, setSelectedCourseId] = useState('')
+  const [expandedCourseId, setExpandedCourseId] = useState('')
   const [courseSearch, setCourseSearch] = useState('')
   const [courseFilter, setCourseFilter] = useState('all')
   const [courseLoading, setCourseLoading] = useState(false)
@@ -1194,6 +1195,12 @@ function App() {
                   record => record.courseId?._id === course._id
                 )
 
+                const courseProgress = Math.min(
+                  100,
+                  Math.max(0, Number(learningRecord?.progress) || 0)
+                )
+                const isCourseCompleted = Boolean(learningRecord?.completed) || courseProgress >= 100
+
                 const courseVideos =
                   Array.isArray(course.videos) && course.videos.length > 0
                     ? course.videos
@@ -1222,6 +1229,33 @@ function App() {
                       👨‍🏫 授課老師：{course.teacher || '尚未設定'}
                     </p>
 
+                    <div className="course-summary">
+                      <div className="course-summary-meta">
+                        <span>{courseVideos.length} 部影片</span>
+                        <span className={isCourseCompleted ? 'course-status completed' : 'course-status'}>
+                          {isCourseCompleted ? '已完成' : courseProgress > 0 ? '學習中' : '尚未開始'}
+                        </span>
+                        <strong>{courseProgress}%</strong>
+                      </div>
+                      <div className="course-summary-track">
+                        <div className="course-summary-fill" style={{ width: `${courseProgress}%` }} />
+                      </div>
+                      <button
+                        type="button"
+                        className="course-open-button"
+                        onClick={() => {
+                          setExpandedCourseId(expandedCourseId === course._id ? '' : course._id)
+                          setSelectedCourseId(course._id)
+                        }}
+                        aria-expanded={expandedCourseId === course._id}
+                      >
+                        {expandedCourseId === course._id ? '收合學習工作區' : '開啟學習工作區'}
+                        <span aria-hidden="true">{expandedCourseId === course._id ? '−' : '+'}</span>
+                      </button>
+                    </div>
+
+                    {expandedCourseId === course._id && (
+                      <div className="course-workspace">
                     <div
                       className="add-video-panel"
                       style={{
@@ -1797,6 +1831,8 @@ function App() {
                         刪除課程
                       </button>
                     </div>
+                      </div>
+                    )}
                   </article>
                 )
               })}
