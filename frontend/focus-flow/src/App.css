@@ -1367,3 +1367,156 @@ a:hover {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Course search and learning-state filters */
+.course-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 13px;
+  border: 1px solid #e6e8f3;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 0 6px 18px rgba(38, 46, 98, .035);
+}
+
+.course-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.course-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 42px 10px 40px;
+  border: 1px solid #e3e6f1;
+  border-radius: 11px;
+  color: #303653;
+  background: #fbfcff;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.course-search input::placeholder {
+  color: #a0a6ba;
+}
+
+.course-search input:focus {
+  border-color: #8a81ec;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(101, 88, 232, .1);
+}
+
+.course-search-icon {
+  position: absolute;
+  left: 14px;
+  z-index: 1;
+  color: #8589b8;
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.course-search-clear {
+  position: absolute;
+  right: 9px;
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: #7d83a0;
+  background: #eef0f8;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.course-search-clear:hover {
+  color: #4d48ac;
+  background: #e8e7fb;
+}
+
+.course-filter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.course-filter span {
+  flex-shrink: 0;
+  color: #8289a3;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.course-filter select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 30px 9px 12px;
+  border: 1px solid #e3e6f1;
+  border-radius: 11px;
+  color: #4e5578;
+  background: #fbfcff;
+  font-size: 12px;
+  outline: none;
+}
+
+.course-filter select:focus {
+  border-color: #8a81ec;
+  box-shadow: 0 0 0 4px rgba(101, 88, 232, .1);
+}
+
+.course-result-count {
+  justify-self: end;
+  color: #949ab0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.course-filter-empty {
+  margin: 0 0 18px;
+}
+
+.course-filter-empty .secondary-button {
+  margin-top: 10px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  .course-toolbar {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .course-result-count {
+    justify-self: start;
+    padding: 2px 2px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-search input,
+  .course-search-clear,
+  .course-filter select {
+    transition: none;
+  }
+}
