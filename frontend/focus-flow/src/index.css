@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-
 :root {
-  font-family: "DM Sans", "Segoe UI", "Microsoft JhengHei", sans-serif;
+  font-family: Inter, "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei", sans-serif;
   color: #20264a;
   background: #f4f6fc;
   font-synthesis: none;
