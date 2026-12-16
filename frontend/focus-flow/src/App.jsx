@@ -1,5 +1,6 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import './App.css'
+import AIChat from './AIChat'
 
 const API_URL = 'http://localhost:4000/api'
 
@@ -38,6 +39,15 @@ function getYouTubeEmbedUrl(url) {
   }
 }
 
+
+function getYouTubeVideoId(url) {
+  const embedUrl = getYouTubeEmbedUrl(url)
+
+  if (!embedUrl) return ''
+
+  return embedUrl.split('/').pop()
+}
+
 function App() {
   const [backendStatus, setBackendStatus] = useState('checking')
   const [user, setUser] = useState(null)
@@ -54,8 +64,17 @@ function App() {
   const [authLoading, setAuthLoading] = useState(false)
 
   const [courses, setCourses] = useState([])
+  const [selectedCourseId, setSelectedCourseId] = useState('')
   const [courseLoading, setCourseLoading] = useState(false)
   const [courseMessage, setCourseMessage] = useState('')
+  const [youtubeMessage, setYoutubeMessage] = useState('')
+  const [captionFiles, setCaptionFiles] = useState({})
+  const [videoUrlInputs, setVideoUrlInputs] = useState({})
+  const [videoNoteInputs, setVideoNoteInputs] = useState({})
+  const [videoNoteStates, setVideoNoteStates] = useState({})
+  const [captionLanguages, setCaptionLanguages] = useState({})
+  const [captionUploadStates, setCaptionUploadStates] = useState({})
+  const [knowledgeBaseStates, setKnowledgeBaseStates] = useState({})
   const [showCourseForm, setShowCourseForm] = useState(false)
   const [editingCourseId, setEditingCourseId] = useState(null)
   const [courseForm, setCourseForm] = useState({
@@ -72,6 +91,15 @@ function App() {
   const [progressInput, setProgressInput] = useState(0)
   const [watchedMinutesInput, setWatchedMinutesInput] = useState(0)
   const [progressSaving, setProgressSaving] = useState(false)
+
+  useEffect(() => {
+    if (
+      selectedCourseId &&
+      !courses.some(course => course._id === selectedCourseId)
+    ) {
+      setSelectedCourseId('')
+    }
+  }, [courses, selectedCourseId])
 
   useEffect(() => {
     const checkBackend = async () => {
@@ -216,6 +244,7 @@ function App() {
     setToken('')
     setUser(null)
     setCourses([])
+    setSelectedCourseId('')
     setLearningRecords([])
     setAuthMessage('')
     setCourseMessage('')
@@ -255,6 +284,56 @@ function App() {
         throw new Error(data.message || '儲存課程失敗')
       }
 
+      // Automatically retrieve YouTube metadata after saving the course
+      const savedCourseId =
+        data.data?._id || editingCourseId
+
+      const submittedVideoUrl =
+        typeof courseForm.videoUrl === 'string'
+          ? courseForm.videoUrl.trim()
+          : ''
+
+      if (submittedVideoUrl && savedCourseId) {
+        try {
+          const metadataResponse = await fetch(
+            `${API_URL}/courses/${savedCourseId}/youtube`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+              },
+              body: JSON.stringify({
+                videoUrl: submittedVideoUrl
+              })
+            }
+          )
+
+          const metadataData = await metadataResponse.json()
+
+          if (!metadataResponse.ok || !metadataData.success) {
+            throw new Error(
+              metadataData.message || 'YouTube 資訊讀取失敗'
+            )
+          }
+
+          setYoutubeMessage(
+            `YouTube 資訊讀取成功：${metadataData.data?.title || '影片'}`
+          )
+        } catch (metadataError) {
+          console.error(
+            'YouTube metadata error:',
+            metadataError.message
+          )
+
+          setYoutubeMessage(
+            `課程已儲存，但 YouTube 資訊讀取失敗：${metadataError.message}`
+          )
+        }
+      } else {
+        setYoutubeMessage('')
+      }
+
       setCourseMessage(isEditing ? '課程修改成功！' : '課程新增成功！')
       setCourseForm({
         title: '',
@@ -273,6 +352,304 @@ function App() {
     }
   }
 
+
+
+  const handleAddCourseVideo = async (course) => {
+    const videoUrl = (videoUrlInputs[course._id] || '').trim()
+
+    if (!videoUrl) {
+      window.alert('隢?頛詨 YouTube 敶梁?蝬脣?')
+      return
+    }
+
+    setCourseLoading(true)
+    setCourseMessage('')
+
+    try {
+      const response = await fetch(`${API_URL}/courses/${course._id}/videos`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ videoUrl })
+      })
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || '?啣?敶梁?憭望?')
+      }
+
+      setVideoUrlInputs(current => ({
+        ...current,
+        [course._id]: ''
+      }))
+
+      setCourseMessage('\u5f71\u7247\u65b0\u589e\u6210\u529f\uff1a' + (result.data?.title || 'YouTube'))
+      await loadCourses()
+    } catch (error) {
+      setCourseMessage('Failed to add video: ' + error.message)
+    } finally {
+      setCourseLoading(false)
+    }
+  }
+  const handleLoadKnowledgeBase = async (course) => {
+    setKnowledgeBaseStates(current => ({
+      ...current,
+      [course._id]: {
+        loading: true,
+        loaded: false,
+        items: [],
+        error: ''
+      }
+    }))
+
+    try {
+      const response = await fetch(
+        API_URL + '/courses/' + course._id + '/knowledge-base',
+        {
+          headers: {
+            Authorization: 'Bearer ' + token
+          }
+        }
+      )
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || '讀取知識庫失敗'
+        )
+      }
+
+      setKnowledgeBaseStates(current => ({
+        ...current,
+        [course._id]: {
+          loading: false,
+          loaded: true,
+          items: Array.isArray(result.data) ? result.data : [],
+          error: ''
+        }
+      }))
+
+    } catch (error) {
+      console.error('Knowledge-base error:', error)
+
+      setKnowledgeBaseStates(current => ({
+        ...current,
+        [course._id]: {
+          loading: false,
+          loaded: false,
+          items: [],
+          error: error.message
+        }
+      }))
+    }
+  }
+
+  const handleSaveVideoNote = async (course, video) => {
+    const videoId =
+      video?.videoId ||
+      getYouTubeVideoId(video?.videoUrl || '')
+
+    if (!videoId) {
+      window.alert('\u627e\u4e0d\u5230\u6709\u6548\u7684 YouTube \u5f71\u7247 ID')
+      return
+    }
+
+    const noteKey = course._id + ':' + videoId
+
+    const savedNote = (course.videoNotes || []).find(
+      note => note.videoId === videoId
+    )
+
+    const content = String(
+      videoNoteInputs[noteKey] ?? savedNote?.content ?? ''
+    )
+
+    if (content.length > 30000) {
+      window.alert('\u7b46\u8a18\u4e0d\u53ef\u8d85\u904e 30000 \u5b57')
+      return
+    }
+
+    setVideoNoteStates(current => ({
+      ...current,
+      [noteKey]: {
+        loading: true,
+        success: false,
+        message: '\u6b63\u5728\u5132\u5b58\u7b46\u8a18\u4e26\u5efa\u7acb AI \u7d22\u5f15...'
+      }
+    }))
+
+    try {
+      const response = await fetch(
+        API_URL + '/courses/' + course._id +
+        '/videos/' + videoId + '/notes',
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token
+          },
+          body: JSON.stringify({ content })
+        }
+      )
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        if (result.saved) {
+          throw new Error(
+            '\u7b46\u8a18\u53ef\u80fd\u5df2\u5132\u5b58\uff0c\u4f46 AI \u7d22\u5f15\u5931\u6557\uff1a' +
+            (result.detail || result.message || 'Indexing failed')
+          )
+        }
+
+        throw new Error(
+          result.detail ||
+          result.message ||
+          'Failed to save video note'
+        )
+      }
+
+      setVideoNoteInputs(current => ({
+        ...current,
+        [noteKey]: content
+      }))
+
+      setVideoNoteStates(current => ({
+        ...current,
+        [noteKey]: {
+          loading: false,
+          success: true,
+          message:
+            '\u7b46\u8a18\u5132\u5b58\u6210\u529f\uff01AI \u7d22\u5f15\u5df2\u5efa\u7acb\uff0c\u5171 ' +
+            (result.data?.chunkCount ?? 0) +
+            ' \u500b\u7247\u6bb5\u3002'
+        }
+      }))
+
+      await loadCourses()
+    } catch (error) {
+      setVideoNoteStates(current => ({
+        ...current,
+        [noteKey]: {
+          loading: false,
+          success: false,
+          message: error.message || 'Save note failed'
+        }
+      }))
+    }
+  }
+  const handleCaptionUpload = async (course, video) => {
+    const videoId =
+      video?.videoId ||
+      getYouTubeVideoId(video?.videoUrl || '')
+
+    if (!videoId) {
+      window.alert('\u627e\u4e0d\u5230\u6709\u6548\u7684 YouTube \u5f71\u7247 ID')
+      return
+    }
+
+    const captionKey = `${course._id}:${videoId}`
+    const file = captionFiles[captionKey]
+
+    if (!file) {
+      window.alert('\u8acb\u5148\u9078\u64c7\u6b64\u5f71\u7247\u7684\u5b57\u5e55\u6a94\u6848')
+      return
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      window.alert('\u5b57\u5e55\u6a94\u6848\u4e0d\u53ef\u8d85\u904e 10 MB')
+      return
+    }
+
+    const extension = file.name.split('.').pop().toLowerCase()
+
+    if (!['srt', 'vtt', 'txt'].includes(extension)) {
+      window.alert('\u50c5\u652f\u63f4 SRT\u3001VTT\u3001TXT \u5b57\u5e55\u683c\u5f0f')
+      return
+    }
+
+    const confirmed = window.confirm(
+      '\u8acb\u78ba\u8a8d\u4f60\u64c1\u6709\u5b57\u5e55\u6a94\u6848\u7684\u4f7f\u7528\u6b0a\uff0c\u6216\u5df2\u53d6\u5f97\u6388\u6b0a\u518d\u4e0a\u50b3\u3002\n\u4e0a\u50b3\u5f8c\u6703\u5c07\u5b57\u5e55\u5167\u5bb9\u7528\u65bc\u6b64\u8ab2\u7a0b\u7684 AI \u77e5\u8b58\u6aa2\u7d22\u3002'
+    )
+
+    if (!confirmed) return
+
+    const formData = new FormData()
+
+    formData.append('caption', file)
+    formData.append('videoId', videoId)
+    formData.append(
+      'language',
+      captionLanguages[captionKey] || 'zh'
+    )
+    formData.append('rightsConfirmed', 'true')
+
+    setCaptionUploadStates(current => ({
+      ...current,
+      [captionKey]: {
+        loading: true,
+        message: '\u6b63\u5728\u4e0a\u50b3\u5b57\u5e55\u4e26\u5efa\u7acb AI \u77e5\u8b58\u8cc7\u6599...',
+        success: false
+      }
+    }))
+
+    try {
+      const response = await fetch(
+        API_URL + '/courses/' + course._id + '/captions',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + token
+          },
+          body: formData
+        }
+      )
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.detail ||
+          result.message ||
+          'Caption import failed'
+        )
+      }
+
+      setCaptionFiles(current => ({
+        ...current,
+        [captionKey]: null
+      }))
+
+      setCaptionUploadStates(current => ({
+        ...current,
+        [captionKey]: {
+          loading: false,
+          success: true,
+          message:
+            '\u5b57\u5e55\u532f\u5165\u6210\u529f\uff0c\u5df2\u5efa\u7acb ' +
+            (result.data?.chunkCount ?? 0) +
+            ' \u500b\u6587\u5b57\u7247\u6bb5\u3002'
+        }
+      }))
+
+      await loadCourses()
+    } catch (error) {
+      console.error('Caption upload error:', error)
+
+      setCaptionUploadStates(current => ({
+        ...current,
+        [captionKey]: {
+          loading: false,
+          success: false,
+          message: '\u5b57\u5e55\u4e0a\u50b3\u5931\u6557\uff1a' + error.message
+        }
+      }))
+    }
+  }
   const handleEditCourse = (course) => {
     setEditingCourseId(course._id)
     setCourseForm({
@@ -718,11 +1095,31 @@ function App() {
               </div>
             )}
 
+            {youtubeMessage && (
+              <p className="form-message" role="status">
+                {youtubeMessage}
+              </p>
+            )}
+
             <div className="course-grid">
               {courses.map(course => {
                 const learningRecord = learningRecords.find(
                   record => record.courseId?._id === course._id
                 )
+
+                const courseVideos =
+                  Array.isArray(course.videos) && course.videos.length > 0
+                    ? course.videos
+                    : (course.youtubeVideoId || course.videoUrl
+                        ? [{
+                            videoId: course.youtubeVideoId || getYouTubeVideoId(course.videoUrl),
+                            videoUrl: course.videoUrl || '',
+                            title: course.youtubeTitle || course.title || 'Course video',
+                            channelTitle: course.youtubeChannelTitle || '',
+                            thumbnailUrl: course.youtubeThumbnailUrl || '',
+                            durationSeconds: course.youtubeDurationSeconds || 0
+                          }]
+                        : [])
 
                 return (
                   <article className="course-card" key={course._id}>
@@ -738,17 +1135,448 @@ function App() {
                       👨‍🏫 授課老師：{course.teacher || '尚未設定'}
                     </p>
 
-                    {getYouTubeEmbedUrl(course.videoUrl) && (
-                      <div className="course-video">
-                        <iframe
-                          src={getYouTubeEmbedUrl(course.videoUrl)}
-                          title={`${course.title} 教學影片`}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          referrerPolicy="strict-origin-when-cross-origin"
-                          allowFullScreen
-                        />
+                    <div
+                      className="add-video-panel"
+                      style={{
+                        margin: '16px 0',
+                        padding: '14px',
+                        border: '1px solid var(--border-color, #d1d5db)',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <h4>{'\u65b0\u589e YouTube \u5f71\u7247'}</h4>
+
+                      <input
+                        type="url"
+                        placeholder={'\u8cbc\u4e0a YouTube \u5f71\u7247\u7db2\u5740'}
+                        value={videoUrlInputs[course._id] || ''}
+                        onChange={event =>
+                          setVideoUrlInputs(current => ({
+                            ...current,
+                            [course._id]: event.target.value
+                          }))
+                        }
+                      />
+
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={
+                          courseLoading ||
+                          !(videoUrlInputs[course._id] || '').trim()
+                        }
+                        onClick={() => handleAddCourseVideo(course)}
+                      >
+                        {'\u65b0\u589e\u5f71\u7247'}
+                      </button>
+                    </div>
+
+                    {courseVideos.length === 0 ? (
+                      <p className="form-message">
+                        {'\u5c1a\u672a\u65b0\u589e YouTube \u5f71\u7247\u3002'}
+                      </p>
+                    ) : (
+                      <div className="course-videos-list">
+                        {courseVideos.map((video, index) => {
+                          const videoUrl =
+                            video.videoUrl ||
+                            (video.videoId
+                              ? `https://www.youtube.com/watch?v=${video.videoId}`
+                              : '')
+
+                          const videoId =
+                            video.videoId || getYouTubeVideoId(videoUrl)
+
+                          const captionKey =
+                            course._id + ':' + (videoId || 'video-' + index)
+
+                          const noteKey = captionKey
+
+                          const savedNote = (course.videoNotes || []).find(
+                            note => note.videoId === videoId
+                          )
+
+                          const videoTitle =
+                            video.title || 'YouTube video ' + (index + 1)
+
+                          const videoChannel =
+                            video.channelTitle || ''
+
+                          const durationSeconds =
+                            Number(video.durationSeconds) || 0
+
+                          const embedUrl =
+                            getYouTubeEmbedUrl(videoUrl)
+
+                          const uploadState =
+                            captionUploadStates[captionKey]
+
+                          return (
+                            <div
+                              className="course-video-item"
+                              key={videoId || captionKey}
+                              style={{
+                                margin: '16px 0',
+                                padding: '14px',
+                                border: '1px solid var(--border-color, #d1d5db)',
+                                borderRadius: '10px'
+                              }}
+                            >
+                              <h4>
+                                {'\u5f71\u7247'} {index + 1}: {videoTitle}
+                              </h4>
+
+                              {video.thumbnailUrl && (
+                                <img
+                                  src={video.thumbnailUrl}
+                                  alt={videoTitle}
+                                  loading="lazy"
+                                  style={{
+                                    width: '160px',
+                                    maxWidth: '40%',
+                                    height: 'auto',
+                                    borderRadius: '8px',
+                                    objectFit: 'cover'
+                                  }}
+                                />
+                              )}
+
+                              {videoChannel && (
+                                <p>
+                                  {'\u983b\u9053\uff1a'}{videoChannel}
+                                </p>
+                              )}
+
+                              {durationSeconds > 0 && (
+                                <p>
+                                  {'\u5f71\u7247\u9577\u5ea6\uff1a'}
+                                  {Math.floor(durationSeconds / 60)}:
+                                  {String(durationSeconds % 60).padStart(2, '0')}
+                                </p>
+                              )}
+
+                              {embedUrl && (
+                                <div className="course-video">
+                                  <iframe
+                                    src={embedUrl}
+                                    title={videoTitle}
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                    referrerPolicy="strict-origin-when-cross-origin"
+                                    allowFullScreen
+                                  />
+                                </div>
+                              )}
+
+                              <div
+                                className="video-note-panel"
+                                style={{
+                                  margin: '16px 0',
+                                  padding: '14px',
+                                  border: '1px solid var(--border-color, #d1d5db)',
+                                  borderRadius: '10px'
+                                }}
+                              >
+                                <h4>{'\u{5f71}\u{7247}\u{5b78}\u{7fd2}\u{7b46}\u{8a18}'}</h4>
+
+                                <p>
+                                  {'\u8a18\u9304\u6b64\u5f71\u7247\u7684\u91cd\u9ede\u3001\u89c0\u5ff5\u8207\u5b78\u7fd2\u5fc3\u5f97\uff0c\u5132\u5b58\u5f8c\u6703\u52a0\u5165\u8ab2\u7a0b AI \u77e5\u8b58\u5eab\u3002'}
+                                </p>
+
+                                <textarea
+                                  value={
+                                    videoNoteInputs[noteKey] ??
+                                    savedNote?.content ??
+                                    ''
+                                  }
+                                  onChange={event =>
+                                    setVideoNoteInputs(current => ({
+                                      ...current,
+                                      [noteKey]: event.target.value
+                                    }))
+                                  }
+                                  placeholder={'\u5728\u9019\u88e1\u8f38\u5165\u5f71\u7247\u5b78\u7fd2\u7b46\u8a18...'}
+                                  rows={6}
+                                  maxLength={30000}
+                                  style={{
+                                    width: '100%',
+                                    boxSizing: 'border-box',
+                                    resize: 'vertical',
+                                    padding: '10px',
+                                    borderRadius: '8px'
+                                  }}
+                                />
+
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '12px',
+                                    marginTop: '10px',
+                                    flexWrap: 'wrap'
+                                  }}
+                                >
+                                  <small>
+                                    {
+                                      (
+                                        videoNoteInputs[noteKey] ??
+                                        savedNote?.content ??
+                                        ''
+                                      ).length
+                                    } / 30000
+                                  </small>
+
+                                  <button
+                                    type="button"
+                                    className="primary-button"
+                                    disabled={
+                                      !videoId ||
+                                      videoNoteStates[noteKey]?.loading
+                                    }
+                                    onClick={() =>
+                                      handleSaveVideoNote(course, {
+                                        ...video,
+                                        videoId,
+                                        videoUrl
+                                      })
+                                    }
+                                  >
+                                    {videoNoteStates[noteKey]?.loading
+                                      ? '\u6b63\u5728\u5132\u5b58...'
+                                      : '\u5132\u5b58\u7b46\u8a18\u4e26\u5efa\u7acb AI \u7d22\u5f15'}
+                                  </button>
+                                </div>
+
+                                {videoNoteStates[noteKey]?.message && (
+                                  <p
+                                    className="form-message"
+                                    role="status"
+                                    style={{
+                                      color: videoNoteStates[noteKey].success
+                                        ? '#16a34a'
+                                        : undefined
+                                    }}
+                                  >
+                                    {videoNoteStates[noteKey].message}
+                                  </p>
+                                )}
+                              </div>
+                              <div
+                                className="caption-upload-panel"
+                                style={{
+                                  margin: '16px 0 0',
+                                  padding: '14px',
+                                  border: '1px solid var(--border-color, #d1d5db)',
+                                  borderRadius: '10px'
+                                }}
+                              >
+                                <h4>{'\u5b57\u5e55\u8207 AI \u77e5\u8b58\u5eab'}</h4>
+
+                                <label>
+                                  {'\u5b57\u5e55\u8a9e\u8a00'}
+                                  <select
+                                    value={captionLanguages[captionKey] || 'zh'}
+                                    onChange={event =>
+                                      setCaptionLanguages(current => ({
+                                        ...current,
+                                        [captionKey]: event.target.value
+                                      }))
+                                    }
+                                  >
+                                    <option value="zh">{'\u7e41\u9ad4\u4e2d\u6587'}</option>
+                                    <option value="en">English</option>
+                                    <option value="ja">{'\u65e5\u6587'}</option>
+                                    <option value="ko">{'\u97d3\u6587'}</option>
+                                  </select>
+                                </label>
+
+                                <label style={{ display: 'block', margin: '12px 0' }}>
+                                  {'\u9078\u64c7\u5b57\u5e55\u6a94\u6848'}
+                                  <input
+                                    type="file"
+                                    accept=".srt,.vtt,.txt"
+                                    onChange={event =>
+                                      setCaptionFiles(current => ({
+                                        ...current,
+                                        [captionKey]: event.target.files?.[0] || null
+                                      }))
+                                    }
+                                  />
+                                </label>
+
+                                {captionFiles[captionKey] ? (
+                                  <p>
+                                    {captionFiles[captionKey].name}
+                                  </p>
+                                ) : (
+                                  <p>
+                                    {'\u5c1a\u672a\u9078\u64c7\u5b57\u5e55\u6a94\u6848'}
+                                  </p>
+                                )}
+
+                                <button
+                                  type="button"
+                                  className="primary-button"
+                                  disabled={
+                                    !videoId ||
+                                    !captionFiles[captionKey] ||
+                                    uploadState?.loading
+                                  }
+                                  onClick={() =>
+                                    handleCaptionUpload(course, {
+                                      ...video,
+                                      videoId,
+                                      videoUrl
+                                    })
+                                  }
+                                >
+                                  {uploadState?.loading
+                                    ? '\u6b63\u5728\u532f\u5165\u5b57\u5e55...'
+                                    : '\u4e0a\u50b3\u5b57\u5e55\u4e26\u5efa\u7acb\u77e5\u8b58\u5eab'}
+                                </button>
+
+                                {uploadState?.message && (
+                                  <p
+                                    className="form-message"
+                                    role="status"
+                                    style={{
+                                      color: uploadState.success
+                                        ? '#16a34a'
+                                        : undefined
+                                    }}
+                                  >
+                                    {uploadState.message}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
+                    <div
+                      className="knowledge-management-panel"
+                      style={{
+                        margin: '14px 0',
+                        padding: '14px',
+                        border: '1px solid var(--border-color, #d1d5db)',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <h4>📚 課程知識庫管理</h4>
+
+                      <p>
+                        查看這門課程已建立的影片知識庫及檔案狀態。
+                      </p>
+
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={
+                          knowledgeBaseStates[course._id]?.loading
+                        }
+                        onClick={() => handleLoadKnowledgeBase(course)}
+                      >
+                        {knowledgeBaseStates[course._id]?.loading
+                          ? '正在讀取知識庫...'
+                          : knowledgeBaseStates[course._id]?.loaded
+                            ? '重新整理知識庫'
+                            : '查看知識庫'}
+                      </button>
+
+                      {knowledgeBaseStates[course._id]?.error && (
+                        <p className="form-message" role="alert">
+                          讀取失敗：
+                          {knowledgeBaseStates[course._id].error}
+                        </p>
+                      )}
+
+                      {knowledgeBaseStates[course._id]?.loaded && (
+                        <div style={{ marginTop: '14px' }}>
+                          <strong>
+                            共
+                            {knowledgeBaseStates[course._id].items.length}
+                            部影片
+                          </strong>
+
+                          {knowledgeBaseStates[course._id].items.length === 0 ? (
+                            <p>目前尚無已建立的影片知識庫。</p>
+                          ) : (
+                            knowledgeBaseStates[course._id].items.map(source => (
+                              <div
+                                key={source.videoId}
+                                style={{
+                                  marginTop: '12px',
+                                  padding: '12px',
+                                  borderRadius: '8px',
+                                  background: 'var(--surface-secondary, #f5f5f5)',
+                                  overflowWrap: 'anywhere'
+                                }}
+                              >
+                                <strong>
+                                  {source.title ||
+                                    'YouTube 影片 ' + source.videoId}
+                                </strong>
+
+                                <p>
+                                  頻道：
+                                  {source.channelTitle || '未提供'}
+                                </p>
+
+                                <p>
+                                  字幕語言：
+                                  {source.language || '未提供'}
+                                </p>
+
+                                <p>
+                                  匯入時間：
+                                  {source.importedAt
+                                    ? new Date(source.importedAt).toLocaleString()
+                                    : '未提供'}
+                                </p>
+
+                                <p>
+                                  知識片段：
+                                  {source.chunkCount || 0}
+                                  個
+                                </p>
+
+                                <p>
+                                  知識庫狀態：
+                                  {source.status === 'ready'
+                                    ? '✓ 檔案完整'
+                                    : source.status === 'invalid'
+                                      ? '檔案格式有問題'
+                                      : '檔案不完整'}
+                                </p>
+
+                                <p>
+                                  分段檔：
+                                  {source.files?.segments?.exists
+                                    ? '✓ 存在'
+                                    : '✗ 不存在'}
+                                </p>
+
+                                <p>
+                                  向量檔：
+                                  {source.files?.embeddings?.exists
+                                    ? '✓ 存在'
+                                    : '✗ 不存在'}
+                                </p>
+
+                                <a
+                                  href={source.videoUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  開啟 YouTube 影片
+                                </a>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                     <div className="learning-progress">
                       <div className="progress-heading">
@@ -853,6 +1681,21 @@ function App() {
                     <div className="course-actions">
                       <button
                         type="button"
+                        className={
+                          selectedCourseId === course._id
+                            ? 'primary-button'
+                            : 'secondary-button'
+                        }
+                        onClick={() => setSelectedCourseId(course._id)}
+                        aria-pressed={selectedCourseId === course._id}
+                      >
+                        {selectedCourseId === course._id
+                          ? '目前 AI 使用中'
+                          : '選擇此課程'}
+                      </button>
+
+                      <button
+                        type="button"
                         className="secondary-button"
                         onClick={() => handleEditCourse(course)}
                       >
@@ -876,11 +1719,14 @@ function App() {
               <p className="loading-message">正在載入學習紀錄...</p>
             )}
 
-            {learningMessage && (
-              <p className="form-message">{learningMessage}</p>
-            )}
-          </section>
-        )}
+           {learningMessage && (
+  <p className="form-message">{learningMessage}</p>
+)}
+
+<AIChat token={token} courseId={selectedCourseId} />
+
+</section>
+)}
 
         </main>
 

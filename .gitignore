@@ -1,38 +1,100 @@
+
+# ========================================
 # Node.js
+# ========================================
+
 node_modules/
 dist/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
+# ========================================
 # Python
+# ========================================
+
 __pycache__/
 *.py[cod]
 .venv/
 venv/
-.env/
 
+# ========================================
 # AI models and temporary files
-models/
+# ========================================
+
+# Only ignore the project-root models folder.
+# Do NOT ignore backend/models source code.
+/models/
+STT_Whisper/models/
+
 *.bin
 *.pt
 *.onnx
+
 uploads/
 temp/
 tmp/
 
+# ========================================
+# Local AI data - DO NOT UPLOAD
+# ========================================
+
+STT_Whisper/audio/
+STT_Whisper/backup/
+STT_Whisper/output/
+
+# Local media files
+*.mp3
+*.m4a
+*.wav
+
+# ========================================
 # Logs
+# ========================================
+
 *.log
 npm-debug.log*
 
+# ========================================
 # System files
+# ========================================
+
 .DS_Store
 Thumbs.db
 .vscode/
-# Backup archives
-*.zip
 
-# Local recovery and rebuild copies
-**/*.before-rebuild
+# ========================================
+# Local backup files
+# ========================================
+
+*.zip
+**/*.before-*
+**/*.before_*
+**/*.backup
+**/*.pre-*
 **/*.recovery-backup
 **/*.rebuilt
+
+# ========================================
+# Local development scripts
+# ========================================
+
+/*.ps1
+/patch_*.js
+/patch_*.py
+/backend/patch_*.js
+/check_course_ownership.js
+/repair_legacy_course_ownership.js
+
+# Local test requiring excluded fixtures
+STT_Whisper/test_caption_embedding.py
+
+# Local recovery data
+/legacy_courses_backup_before_repair.json
+
+# Accidental temporary files
+/({
+/{
+/git

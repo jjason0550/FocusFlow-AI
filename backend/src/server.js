@@ -1,4 +1,5 @@
-﻿const express = require('express')
+﻿
+const express = require('express')
 const cors = require('cors')
 require('dotenv').config()
 
@@ -6,6 +7,7 @@ const connectDB = require('./config')
 const courseRoutes = require('../routes/courseRoutes')
 const userRoutes = require('../routes/userRoutes')
 const learningRoutes = require('../routes/learningRoutes')
+const aiRoutes = require('../routes/aiRoutes')
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -30,6 +32,9 @@ app.use('/api/users', userRoutes)
 
 // Learning Record API
 app.use('/api/learning', learningRoutes)
+
+// AI Q&A API（需要登入）
+app.use('/api/ai', aiRoutes)
 
 // User direct test
 app.get('/api/users/direct-test', (req, res) => {

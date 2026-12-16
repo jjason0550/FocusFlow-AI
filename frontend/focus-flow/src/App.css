@@ -1,4 +1,4 @@
-﻿.app {
+.app {
   min-height: 100vh;
   background: #f5f7fb;
   color: #1e293b;
@@ -552,4 +552,259 @@
 .danger-button:disabled {
   opacity: .6;
   cursor: not-allowed;
+}
+
+/* ==============================
+   FocusFlow AI - AI Chat Section
+================================ */
+
+.ai-chat-section {
+  margin-top: 36px;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #e5e7f0;
+  border-radius: 22px;
+  box-shadow: 0 8px 28px rgba(45, 55, 100, 0.06);
+}
+
+.ai-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 26px;
+}
+
+.ai-chat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  font-size: 28px;
+}
+
+.ai-chat-tag {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: #6366f1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.ai-chat-header h2 {
+  margin: 0 0 7px;
+  color: #252b48;
+  font-size: 23px;
+}
+
+.ai-chat-header p {
+  margin: 0;
+  color: #777e96;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ai-chat-form {
+  padding: 22px;
+  background: #f7f8ff;
+  border: 1px solid #e8eaff;
+  border-radius: 16px;
+}
+
+.ai-chat-form label {
+  display: block;
+  margin-bottom: 12px;
+  color: #343b59;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ai-chat-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border: 1px solid #dfe3f2;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #30364f;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ai-chat-form textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.ai-chat-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ai-chat-form-footer span {
+  color: #9298aa;
+  font-size: 12px;
+}
+
+.ai-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #eef2ff;
+  color: #555db5;
+  font-size: 14px;
+}
+
+.ai-loading-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #6366f1;
+  animation: aiPulse 1s infinite alternate;
+}
+
+@keyframes aiPulse {
+  from {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.ai-error {
+  margin-top: 18px;
+  padding: 15px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ai-answer {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid #dfe4ff;
+  border-radius: 16px;
+  background: #fbfbff;
+}
+
+.ai-answer h3 {
+  margin: 0 0 16px;
+  color: #343b75;
+  font-size: 18px;
+}
+
+.ai-answer-text {
+  margin: 0;
+  color: #414762;
+  font-size: 15px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.ai-sources {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e7e9f5;
+}
+
+.ai-sources h4 {
+  margin: 0 0 14px;
+  color: #454c6b;
+  font-size: 15px;
+}
+
+.ai-source-card {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #e6e8f2;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.ai-source-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #555d91;
+  font-size: 12px;
+}
+
+.ai-source-card p {
+  margin: 12px 0 0;
+  color: #656b80;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.ai-no-sources {
+  color: #858ba0;
+  font-size: 13px;
+}
+
+.ai-chat-notice {
+  margin: 16px 0 0;
+  color: #9298aa;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .ai-chat-section {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .ai-chat-header {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .ai-chat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    font-size: 23px;
+  }
+
+  .ai-chat-header h2 {
+    font-size: 19px;
+  }
+
+  .ai-chat-form {
+    padding: 15px;
+  }
+
+  .ai-chat-form-footer {
+    align-items: flex-end;
+  }
+
+  .ai-source-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }

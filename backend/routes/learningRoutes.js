@@ -6,27 +6,37 @@ const authMiddleware = require('../middleware/authMiddleware')
 
 const router = express.Router()
 
-// 查詢自己的所有學習紀錄
+// 取得目前登入使用者自己的學習紀錄
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const records = await LearningRecord.find({
       userId: req.user.userId
-    }).populate('courseId', 'title teacher')
+    })
+      .populate({
+        path: 'courseId',
+        select: 'title teacher',
+        match: { userId: req.user.userId }
+      })
+
+    // 排除已不存在或不屬於目前使用者的課程
+    const ownedRecords = records.filter(record => record.courseId)
 
     res.json({
       success: true,
-      count: records.length,
-      data: records
+      count: ownedRecords.length,
+      data: ownedRecords
     })
   } catch (error) {
+    console.error('Get learning records error:', error.message)
+
     res.status(500).json({
       success: false,
-      message: '查詢學習紀錄失敗'
+      message: '取得學習紀錄失敗'
     })
   }
 })
 
-// 新增或更新課程學習進度
+// 新增或更新自己的課程學習進度
 router.post('/:courseId', authMiddleware, async (req, res) => {
   try {
     const { courseId } = req.params
@@ -39,12 +49,16 @@ router.post('/:courseId', authMiddleware, async (req, res) => {
       })
     }
 
-    const course = await Course.findById(courseId)
+    // 確認課程屬於目前登入使用者
+    const course = await Course.findOne({
+      _id: courseId,
+      userId: req.user.userId
+    })
 
     if (!course) {
       return res.status(404).json({
         success: false,
-        message: '找不到這門課程'
+        message: '找不到課程或沒有操作權限'
       })
     }
 
@@ -54,7 +68,7 @@ router.post('/:courseId', authMiddleware, async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: '觀看時間必須是大於或等於 0 的數字'
+        message: '觀看秒數必須是大於或等於 0 的數字'
       })
     }
 
@@ -115,13 +129,15 @@ router.post('/:courseId', authMiddleware, async (req, res) => {
 
     res.json({
       success: true,
-      message: '學習進度儲存成功',
+      message: '學習進度更新成功',
       data: record
     })
   } catch (error) {
+    console.error('Save learning progress error:', error.message)
+
     res.status(500).json({
       success: false,
-      message: '儲存學習進度失敗'
+      message: '更新學習進度失敗'
     })
   }
 })
