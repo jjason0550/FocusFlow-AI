@@ -65,6 +65,8 @@ function App() {
 
   const [courses, setCourses] = useState([])
   const [selectedCourseId, setSelectedCourseId] = useState('')
+  const [courseSearch, setCourseSearch] = useState('')
+  const [courseFilter, setCourseFilter] = useState('all')
   const [courseLoading, setCourseLoading] = useState(false)
   const [courseMessage, setCourseMessage] = useState('')
   const [youtubeMessage, setYoutubeMessage] = useState('')
@@ -771,6 +773,31 @@ function App() {
       )
     : 0
 
+  const filteredCourses = courses.filter(course => {
+    const query = courseSearch.trim().toLocaleLowerCase()
+    const searchableText = [
+      course.title,
+      course.description,
+      course.teacher
+    ].join(' ').toLocaleLowerCase()
+
+    const matchesSearch = !query || searchableText.includes(query)
+
+    const record = learningRecords.find(
+      item => item.courseId?._id === course._id
+    )
+    const progress = Number(record?.progress) || 0
+    const completed = Boolean(record?.completed) || progress >= 100
+
+    const matchesFilter =
+      courseFilter === 'all' ||
+      (courseFilter === 'in-progress' && progress > 0 && !completed) ||
+      (courseFilter === 'not-started' && progress === 0 && !completed) ||
+      (courseFilter === 'completed' && completed)
+
+    return matchesSearch && matchesFilter
+  })
+
   return (
     <div className="app">
       <nav className="navbar">
@@ -1095,14 +1122,74 @@ function App() {
               </div>
             )}
 
+            {courses.length > 0 && (
+              <div className="course-toolbar">
+                <label className="course-search">
+                  <span className="sr-only">搜尋課程</span>
+                  <span className="course-search-icon" aria-hidden="true">⌕</span>
+                  <input
+                    type="search"
+                    value={courseSearch}
+                    onChange={event => setCourseSearch(event.target.value)}
+                    placeholder="搜尋課程名稱、描述或老師..."
+                  />
+                  {courseSearch && (
+                    <button
+                      type="button"
+                      className="course-search-clear"
+                      onClick={() => setCourseSearch('')}
+                      aria-label="清除搜尋"
+                    >
+                      ×
+                    </button>
+                  )}
+                </label>
+
+                <label className="course-filter">
+                  <span>學習狀態</span>
+                  <select
+                    value={courseFilter}
+                    onChange={event => setCourseFilter(event.target.value)}
+                  >
+                    <option value="all">全部課程</option>
+                    <option value="not-started">尚未開始</option>
+                    <option value="in-progress">學習中</option>
+                    <option value="completed">已完成</option>
+                  </select>
+                </label>
+
+                <span className="course-result-count">
+                  顯示 {filteredCourses.length} / {courses.length} 門課程
+                </span>
+              </div>
+            )}
+
             {youtubeMessage && (
               <p className="form-message" role="status">
                 {youtubeMessage}
               </p>
             )}
 
+            {courses.length > 0 && filteredCourses.length === 0 && (
+              <div className="empty-state course-filter-empty">
+                <span>🔎</span>
+                <h3>找不到符合條件的課程</h3>
+                <p>試試其他關鍵字，或切換學習狀態篩選。</p>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => {
+                    setCourseSearch('')
+                    setCourseFilter('all')
+                  }}
+                >
+                  清除篩選
+                </button>
+              </div>
+            )}
+
             <div className="course-grid">
-              {courses.map(course => {
+              {filteredCourses.map(course => {
                 const learningRecord = learningRecords.find(
                   record => record.courseId?._id === course._id
                 )
